@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-  namespace = "com.f2w.subframe"
+  namespace = "com.aistudio.nightcam"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.f2w.subframe"
+    applicationId = "com.aistudio.nightcam.nxrtka"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
@@ -87,9 +87,6 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
-  }
-  androidResources {
-    ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:model-en-us"
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
