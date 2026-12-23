@@ -1,0 +1,6 @@
+{
+  "name": "Noctis Cam",
+  "description": "Manual night camera optimized for ARMv7 with precise shutter speed, ISO, zoom, real-time light enhancement, instant shutter stream reset, and 360p-4K FPS video recording.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

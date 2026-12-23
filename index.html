@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="SubFrame — مشغّل فيديو سريع بدون إنترنت لأندرويد مع توليد وترجمة الترجمة النصية تلقائياً على جهازك. Fast offline Android video player with automatic subtitle generation and translation." />
+  <title>SubFrame — مشغّل فيديو بدون إنترنت مع ترجمة تلقائية</title>
+  <link rel="icon" href="app/src/main/res/drawable/subframe_icon_fg_1797890946934.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-soft: #07090d;
+      --surface: #0d1117;
+      --surface-elevated: #141a24;
+      --surface-hover: #19212e;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.12);
+      --cyan-glow: rgba(0, 229, 255, 0.28);
+      --cyan-border: rgba(0, 229, 255, 0.48);
+      --text: #f3f6fb;
+      --text-muted: #98a4b7;
+      --text-subtle: #667387;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 26px;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      --font-ar: "Cairo", system-ui, -apple-system, sans-serif;
+      --font-en: "Inter", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --max-w: 1140px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 520px at 80% -10%, rgba(0, 229, 255, 0.12), transparent 60%),
+        radial-gradient(700px 440px at 15% 10%, rgba(0, 128, 255, 0.08), transparent 62%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-ar);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    html[lang="en"] body {
+      font-family: var(--font-en);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: min(100% - 32px, var(--max-w));
+      margin-inline: auto;
+    }
+
+    /* Subtle grid background glow */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 35%, transparent 100%);
+    }
+
+    /* Sticky Navbar */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(0, 0, 0, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.16);
+      object-fit: cover;
+    }
+
+    .brand span.accent {
+      color: var(--cyan);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .nav-links a {
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--cyan);
+      color: #000;
+      box-shadow: 0 0 18px var(--cyan-glow);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #000;
+      box-shadow: 0 8px 28px rgba(0, 229, 255, 0.26);
+    }
+
+    .btn-primary:hover {
+      background: #2bedff;
+      box-shadow: 0 12px 34px rgba(0, 229, 255, 0.36);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-elevated);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 8px 16px;
+      font-size: 0.86rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      align-items: center;
+      gap: 44px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.1rem, 4.4vw, 3.45rem);
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .hero h1 .gradient {
+      background: linear-gradient(120deg, #ffffff 10%, var(--cyan) 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p.lead {
+      margin: 0 0 28px;
+      font-size: clamp(1.02rem, 1.5vw, 1.16rem);
+      color: var(--text-muted);
+      max-width: 56ch;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      color: var(--text-subtle);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .hero-meta svg {
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    /* Hero Preview Card */
+    .hero-visual {
+      position: relative;
+    }
+
+    .player-mock {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow), 0 0 60px rgba(0, 229, 255, 0.12);
+      aspect-ratio: 16 / 10.6;
+    }
+
+    .player-mock img.backdrop {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.76) saturate(1.12);
+    }
+
+    .player-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, transparent 32%, transparent 52%, rgba(0, 0, 0, 0.92) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 18px;
+    }
+
+    .mock-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mock-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .mock-pills {
+      display: inline-flex;
+      gap: 6px;
+      direction: ltr;
+    }
+
+    .mock-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e8eef7;
+    }
+
+    .mock-pill.cyan {
+      color: var(--cyan);
+      border-color: var(--cyan-border);
+      background: rgba(0, 229, 255, 0.14);
+    }
+
+    .mock-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mock-subs {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .sub-line {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(8px);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sub-line.en {
+      font-family: var(--font-en);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--cyan);
+      direction: ltr;
+    }
+
+    .mock-progress {
+      position: relative;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: visible;
+      direction: ltr;
+    }
+
+    .mock-progress-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 58%;
+      border-radius: 999px;
+      background: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.6);
+    }
+
+    .mock-ab {
+      position: absolute;
+      top: -3px;
+      width: 3px;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--warn);
+    }
+
+    .mock-ab.a { left: 32%; }
+    .mock-ab.b { left: 74%; }
+
+    .mock-time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.8);
+      direction: ltr;
+    }
+
+    .floating-chip {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 14px;
+      background: rgba(13, 17, 23, 0.9);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    }
+
+    .floating-chip svg {
+      color: var(--cyan);
+    }
+
+    .chip-top {
+      top: -16px;
+      inset-inline-start: 18px;
+    }
+
+    .chip-bottom {
+      bottom: -16px;
+      inset-inline-end: 18px;
+    }
+
+    /* Quick stats strip */
+    .stats-strip {
+      margin: 24px 0 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(20, 26, 36, 0.72), rgba(13, 17, 23, 0.72));
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--cyan);
+      line-height: 1.2;
+      direction: ltr;
+    }
+
+    .stat-label {
+      margin-top: 4px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+    }
+
+    .section-head {
+      max-width: 680px;
+      margin: 0 auto 38px;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      display: inline-block;
+      color: var(--cyan);
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.65rem, 3vw, 2.3rem);
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* APK Selector Helper */
+    .picker-box {
+      max-width: 820px;
+      margin: 0 auto 26px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .picker-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .picker-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .picker-btn {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: all 0.18s ease;
+    }
+
+    .picker-btn:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .picker-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    /* Download grid */
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .apk-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .apk-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .apk-card.recommended {
+      border-color: var(--cyan-border);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.08), rgba(13, 17, 23, 0.96) 55%);
+      box-shadow: 0 18px 44px rgba(0, 229, 255, 0.1);
+    }
+
+    .apk-card.highlighted {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px var(--cyan), 0 18px 46px rgba(0, 229, 255, 0.18);
+    }
+
+    .apk-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .apk-name {
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      direction: ltr;
+      text-align: start;
+    }
+
+    .apk-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .apk-tag.best {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border-color: var(--cyan-border);
+    }
+
+    .apk-desc {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      flex: 1;
+    }
+
+    .apk-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .apk-size {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-subtle);
+    }
+
+    .releases-bar {
+      margin-top: 22px;
+      text-align: center;
+    }
+
+    /* Features grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .feature-card {
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s ease, transform 0.18s ease, background 0.2s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-2px);
+      background: var(--surface-elevated);
+      border-color: rgba(0, 229, 255, 0.28);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(0, 229, 255, 0.24);
+      color: var(--cyan);
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.06rem;
+      font-weight: 700;
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .step-card {
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #000;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .step-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .step-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    details.faq-item {
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    details.faq-item[open] {
+      border-color: var(--cyan-border);
+    }
+
+    details.faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 18px 20px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    details.faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      color: var(--cyan);
+      transition: transform 0.2s ease;
+    }
+
+    details.faq-item[open] summary::after {
+      transform: rotate(45deg);
+    }
+
+    details.faq-item .faq-body {
+      padding: 0 20px 18px;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* CTA Banner */
+    .cta-banner {
+      border-radius: var(--radius-lg);
+      padding: 44px 32px;
+      background:
+        radial-gradient(600px 260px at 50% 0%, rgba(0, 229, 255, 0.16), transparent 70%),
+        var(--surface);
+      border: 1px solid var(--cyan-border);
+      text-align: center;
+    }
+
+    .cta-banner h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      font-weight: 800;
+    }
+
+    .cta-banner p {
+      margin: 0 auto 24px;
+      max-width: 52ch;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      color: var(--text-subtle);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .footer-links {
+      display: inline-flex;
+      gap: 20px;
+      font-weight: 600;
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan);
+    }
+
+    /* Notice note for owner */
+    .repo-note {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-subtle);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    .repo-note code {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      direction: ltr;
+      display: inline-block;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+      .nav-links {
+        display: none;
+      }
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .picker-options {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .hero {
+        padding: 40px 0 28px;
+      }
+      section {
+        padding: 46px 0;
+      }
+      .stats-strip,
+      .download-grid,
+      .features-grid,
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+      .floating-chip {
+        display: none;
+      }
+      .nav-cta-desktop {
+        display: none;
+      }
+      .cta-banner {
+        padding: 32px 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="SubFrame Home">
+        <img src="app/src/main/res/drawable/subframe_icon_fg_1797890946934.jpg" alt="SubFrame" />
+        <span>Sub<span class="accent">Frame</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#download" data-i18n="navDownload">التحميل</a>
+        <a href="#features" data-i18n="navFeatures">المميزات</a>
+        <a href="#install" data-i18n="navInstall">طريقة التثبيت</a>
+        <a href="#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="ar">العربية</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <a href="#download" class="btn btn-primary btn-sm nav-cta-desktop" data-i18n="navCta">تحميل APK</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badge">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span data-i18n="heroBadge">100% بدون إنترنت · خصوصية كاملة</span>
+            </div>
+
+            <h1>
+              <span class="gradient" data-i18n="heroTitle">مشغّل فيديو سريع لأندرويد مع ترجمة تلقائية بدون إنترنت</span>
+            </h1>
+
+            <p class="lead" data-i18n="heroLead">
+              واجهة OLED سوداء فائقة السرعة تحوّل صوت أي فيديو إلى ترجمة نصية وتترجمها مباشرة على هاتفك بخصوصية تامة — فيديوهاتك لا تغادر جهازك أبداً.
+            </p>
+
+            <div class="hero-ctas">
+              <a id="heroDownloadBtn" class="btn btn-primary" data-apk="arm64-v8a" href="#">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span data-i18n="heroPrimaryCta">تحميل arm64-v8a (الموصى به)</span>
+              </a>
+              <a href="#features" class="btn btn-secondary" data-i18n="heroSecondaryCta">استكشف المميزات</a>
+            </div>
+
+            <div class="hero-meta">
+              <span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span data-i18n="metaPrivacy">بدون سحابة أو تتبع</span>
+              </span>
+              <span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                <span data-i18n="metaAndroid">أندرويد 7.0+ · الإصدار 1.0</span>
+              </span>
+              <span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span data-i18n="metaDecoder">فك تشفير HW / SW / Auto</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="floating-chip chip-top">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span data-i18n="chipBoost">رفع الصوت حتى 500%</span>
+            </div>
+
+            <div class="player-mock">
+              <img class="backdrop" src="app/src/main/res/drawable/img_empty_cinema_1797890948207.jpg" alt="SubFrame OLED Cinema Player Preview" />
+              <div class="player-scrim">
+                <div class="mock-top">
+                  <div class="mock-title" data-i18n="mockTitle">ليالي السينما · 4K HDR</div>
+                  <div class="mock-pills">
+                    <span class="mock-pill cyan">HW</span>
+                    <span class="mock-pill">2.0×</span>
+                    <span class="mock-pill">CC</span>
+                  </div>
+                </div>
+
+                <div class="mock-bottom">
+                  <div class="mock-subs">
+                    <span class="sub-line">الترجمة تُنشأ وتُترجم بالكامل داخل هاتفك</span>
+                    <span class="sub-line en">Subtitles generated &amp; translated offline</span>
+                  </div>
+
+                  <div class="mock-progress" aria-hidden="true">
+                    <div class="mock-progress-fill"></div>
+                    <div class="mock-ab a"></div>
+                    <div class="mock-ab b"></div>
+                  </div>
+                  <div class="mock-time-row">
+                    <span>01:14:22</span>
+                    <span>A ↔ B · LOOP</span>
+                    <span>02:08:10</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="floating-chip chip-bottom">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+              <span data-i18n="chipDual">ترجمة مزدوجة (ثنائية اللغة)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-card">
+            <div class="stat-value">17</div>
+            <div class="stat-label" data-i18n="statStt">لغة لتحويل الكلام لنص</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">24</div>
+            <div class="stat-label" data-i18n="statTranslate">لغة للترجمة بدون إنترنت</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">500%</div>
+            <div class="stat-label" data-i18n="statBoost">رفع مستوى الصوت</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">100%</div>
+            <div class="stat-label" data-i18n="statOffline">معالجة محلية على الجهاز</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="dlEyebrow">التحميل المباشر</span>
+          <h2 data-i18n="dlTitle">اختر نسخة APK المناسبة لهاتفك</h2>
+          <p data-i18n="dlSubtitle">إذا اشتريت هاتفك خلال آخر 7–8 سنوات، فنسخة arm64-v8a هي الخيار الأسرع والأصغر حجماً.</p>
+        </div>
+
+        <div class="picker-box">
+          <div class="picker-title" data-i18n="pickerTitle">غير متأكد أي ملف تختار؟ حدّد نوع جهازك:</div>
+          <div class="picker-options" role="group" aria-label="Device selector">
+            <button type="button" class="picker-btn active" data-pick="arm64-v8a" data-i18n="pickModern">هاتف حديث (2018+)</button>
+            <button type="button" class="picker-btn" data-pick="universal" data-i18n="pickUnsure">لست متأكداً</button>
+            <button type="button" class="picker-btn" data-pick="armeabi-v7a" data-i18n="pickOld">هاتف قديم جداً</button>
+            <button type="button" class="picker-btn" data-pick="x86_64" data-i18n="pickEmulator">محاكي / Chromebook</button>
+          </div>
+        </div>
+
+        <div class="download-grid">
+          <!-- arm64-v8a -->
+          <article class="apk-card recommended highlighted" data-card="arm64-v8a">
+            <div class="apk-top">
+              <div class="apk-name">SubFrame-arm64-v8a.apk</div>
+              <span class="apk-tag best" data-i18n="tagBest">⭐ موصى به</span>
+            </div>
+            <p class="apk-desc" data-i18n="apkArm64Desc">مناسب لأغلب هواتف وأجهزة أندرويد الحديثة (سامسونج، شاومي، بيكسل، ون بلس، أوبو، ريلمي...).</p>
+            <div class="apk-footer">
+              <span class="apk-size" data-i18n="apkArm64Size">الأصغر حجماً والأسرع</span>
+              <a class="btn btn-primary btn-sm" data-apk="arm64-v8a" href="#">
+                <span data-i18n="btnDownload">تحميل مباشر</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- universal -->
+          <article class="apk-card" data-card="universal">
+            <div class="apk-top">
+              <div class="apk-name">SubFrame-universal.apk</div>
+              <span class="apk-tag" data-i18n="tagSafe">خيار شامل</span>
+            </div>
+            <p class="apk-desc" data-i18n="apkUniversalDesc">يعمل على كل هواتف وأجهزة أندرويد والمحاكيات — مثالي إذا كنت لا تعرف نوع معالج جهازك.</p>
+            <div class="apk-footer">
+              <span class="apk-size" data-i18n="apkUniversalSize">الحجم الأكبر</span>
+              <a class="btn btn-secondary btn-sm" data-apk="universal" href="#">
+                <span data-i18n="btnDownload">تحميل مباشر</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- armeabi-v7a -->
+          <article class="apk-card" data-card="armeabi-v7a">
+            <div class="apk-top">
+              <div class="apk-name">SubFrame-armeabi-v7a.apk</div>
+              <span class="apk-tag" data-i18n="tagOld">أجهزة قديمة</span>
+            </div>
+            <p class="apk-desc" data-i18n="apkV7aDesc">مخصص للهواتف القديمة أو الاقتصادية بنظام 32-بت (غالباً قبل عام 2018) إذا لم تعمل نسخة arm64.</p>
+            <div class="apk-footer">
+              <span class="apk-size" data-i18n="apkV7aSize">حجم صغير</span>
+              <a class="btn btn-secondary btn-sm" data-apk="armeabi-v7a" href="#">
+                <span data-i18n="btnDownload">تحميل مباشر</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- x86_64 -->
+          <article class="apk-card" data-card="x86_64">
+            <div class="apk-top">
+              <div class="apk-name">SubFrame-x86_64.apk</div>
+              <span class="apk-tag" data-i18n="tagEmu">محاكيات</span>
+            </div>
+            <p class="apk-desc" data-i18n="apkX86Desc">مخصص لمحاكيات أندرويد على الكمبيوتر، وأجهزة كروم بوك (Chromebook)، والتابلت بمعالج Intel.</p>
+            <div class="apk-footer">
+              <span class="apk-size" data-i18n="apkX86Size">حجم متوسط</span>
+              <a class="btn btn-secondary btn-sm" data-apk="x86_64" href="#">
+                <span data-i18n="btnDownload">تحميل مباشر</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <div class="releases-bar">
+          <a id="allReleasesLink" class="btn btn-secondary" href="#" data-i18n="btnAllReleases">عرض جميع الإصدارات على GitHub</a>
+        </div>
+
+        <div class="repo-note" id="repoNote" data-i18n="repoNote">
+          ملاحظة لصاحب المشروع: عند تفعيل GitHub Pages تُضبط روابط التحميل تلقائياً، أو يمكنك تعديل <code>OWNER/REPO</code> في ملف <code>index.html</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="featEyebrow">المميزات</span>
+          <h2 data-i18n="featTitle">كل ما تحتاجه في مشغّل فيديو واحد</h2>
+          <p data-i18n="featSubtitle">صُمم SubFrame ليكون خفيفاً وسريعاً وبخصوصية كاملة على شاشات OLED.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+            <h3 data-i18n="f1Title">مشغّل OLED فائق السرعة</h3>
+            <p data-i18n="f1Desc">خلفية سوداء بالكامل، تبديل سلس بين فك التشفير HW و SW و Auto، قفل الشاشة، تدوير العرض، وأوضاع الأبعاد المتعددة.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </div>
+            <h3 data-i18n="f2Title">توليد ترجمة تلقائي (17 لغة)</h3>
+            <p data-i18n="f2Desc">الإنجليزية مدمجة وتعمل فوراً، مع تحميل يدوي للعربية (الفصحى والتونسية) و15 لغة أخرى وحفظها في Download/SubFrame.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            </div>
+            <h3 data-i18n="f3Title">ترجمة مزدوجة و24 لغة</h3>
+            <p data-i18n="f3Desc">ترجمة محلية بالكامل عبر ML Kit مع دعم مثالي لليمين إلى اليسار (RTL)، وإمكانية عرض لغتين معاً في وقت واحد.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </div>
+            <h3 data-i18n="f4Title">رفع الصوت 500% وتشغيل في الخلفية</h3>
+            <p data-i18n="f4Desc">مضخّم صوت حقيقي حتى 500% للفيديوهات الهادئة، ووضع تشغيل كصوت في الخلفية مع أزرار تحكم في الإشعارات.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </div>
+            <h3 data-i18n="f5Title">تكبير، إيماءات، تكرار A–B وسرعة 2x</h3>
+            <p data-i18n="f5Desc">قرص للتكبير والتحريك، سحب للسطوع والصوت والتقديم، ضغط مطوّل للتشغيل بسرعة 2x، وتكرار أي مقطع A–B بسهولة.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3 data-i18n="f6Title">قفل المجلدات الخاصة بالبصمة وPIN</h3>
+            <p data-i18n="f6Desc">احمِ مجلداتك الخاصة برمز PIN من 4 أرقام مشفّر أو بالبصمة، مع إخفاء صور المعاينة للمجلدات المقفلة.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg>
+            </div>
+            <h3 data-i18n="f7Title">استوديو ترجمة وملفات SRT</h3>
+            <p data-i18n="f7Desc">تحميل تلقائي لملفات SRT بجانب الفيديو، اختيار مسارات الصوت والترجمة المدمجة، ضبط التزامن، والتصدير والمشاركة.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3 data-i18n="f8Title">مكتبة ذكية وذاكرة مؤقتة سريعة</h3>
+            <p data-i18n="f8Desc">عرض فوري للفيديوهات مع ذاكرة تخزين مؤقتة سريعة للصور المصغّرة، ونظرة كاملة لمساحة التخزين في الإعدادات.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <h3 data-i18n="f9Title">واجهة عربية/إنجليزية وفحص تحديثات</h3>
+            <p data-i18n="f9Desc">بدّل لغة التطبيق مباشرة بين العربية (RTL) والإنجليزية، وتحقّق من وجود إصدارات APK جديدة من داخل الإعدادات.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install Guide -->
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="insEyebrow">سهل وبسيط</span>
+          <h2 data-i18n="insTitle">طريقة التثبيت في 3 خطوات</h2>
+          <p data-i18n="insSubtitle">لا يحتاج أي إعدادات معقدة — فقط حمّل وثبّت وشاهد فوراً.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num">1</div>
+            <h3 data-i18n="s1Title">حمّل ملف APK</h3>
+            <p data-i18n="s1Desc">اضغط على زر التحميل بالأعلى لحفظ نسخة arm64-v8a أو universal على هاتفك.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">2</div>
+            <h3 data-i18n="s2Title">افتح الملف المحمّل</h3>
+            <p data-i18n="s2Desc">بعد انتهاء التحميل، افتحه من شريط الإشعارات أو تطبيق الملفات / التنزيلات.</p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">3</div>
+            <h3 data-i18n="s3Title">اسمح بالتثبيت وابدأ المشاهدة</h3>
+            <p data-i18n="s3Desc">إذا طلب النظام الإذن، فعّل «السماح من هذا المصدر / تثبيت التطبيقات غير المعروفة» ثم اضغط تثبيت.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow" data-i18n="faqEyebrow">مساعدة سريعة</span>
+          <h2 data-i18n="faqTitle">الأسئلة الشائعة</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary data-i18n="q1">ماذا أفعل إذا ظهرت رسالة «التطبيق غير مثبت»؟</summary>
+            <div class="faq-body" data-i18n="a1">غالباً اخترت نسخة غير متوافقة مع معالج هاتفك — جرّب تحميل SubFrame-universal.apk. تأكد أيضاً من وجود مساحة تخزين كافية، وإذا كان لديك إصدار قديم موقّع بمفتاح مختلف فاحذفه أولاً ثم ثبّت النسخة الجديدة.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="q2">هل تُرفع فيديوهاتي إلى الإنترنت عند إنشاء الترجمة؟</summary>
+            <div class="faq-body" data-i18n="a2">لا أبداً. كل من تحويل الكلام إلى نص (Vosk) والترجمة (ML Kit) يعملان بالكامل داخل جهازك بدون إنترنت. الإنترنت يُستخدم فقط عندما تقرر تحميل حزمة لغة جديدة يدوياً أو فحص التحديثات.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="q3">هل سأفقد حزم اللغات المحمّلة إذا حذفت التطبيق؟</summary>
+            <div class="faq-body" data-i18n="a3">لا — تُحفظ حزم الكلام في المجلد Download/SubFrame حتى تبقى متاحة عند إعادة التثبيت، مع دعم الاستعادة اليدوية من ملف ZIP.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="q4">ما الفرق بين arm64-v8a و universal؟</summary>
+            <div class="faq-body" data-i18n="a4">نسخة arm64-v8a تحتوي فقط على ملفات الهواتف الحديثة فتكون أصغر وأسرع. أما universal فتجمع جميع المعالجات معاً لتعمل على أي جهاز تقريباً لكنها أكبر حجماً.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section>
+      <div class="container">
+        <div class="cta-banner">
+          <h2 data-i18n="ctaTitle">جاهز لتجربة مشاهدة أذكى وأسرع؟</h2>
+          <p data-i18n="ctaDesc">حمّل SubFrame الآن واستمتع بمشغّل فيديو بدون إنترنت مع ترجمة تلقائية وخصوصية كاملة.</p>
+          <a class="btn btn-primary" data-apk="arm64-v8a" href="#">
+            <span data-i18n="ctaBtn">تحميل SubFrame لأندرويد</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div data-i18n="footerTech">مبني باستخدام Kotlin و Jetpack Compose و Media3 (ExoPlayer) و Vosk و ML Kit · خصوصية 100% على جهازك</div>
+      <div class="footer-links">
+        <a href="#download" data-i18n="navDownload">التحميل</a>
+        <a href="#features" data-i18n="navFeatures">المميزات</a>
+        <a id="footerRepoLink" href="#">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Edit this single value only if hosting outside GitHub Pages (e.g., "username/subframe").
+      const DEFAULT_REPO_SLUG = "OWNER/REPO";
+
+      function detectRepoSlug() {
+        const host = window.location.hostname;
+        if (host.endsWith(".github.io")) {
+          const owner = host.replace(".github.io", "");
+          const parts = window.location.pathname.split("/").filter(Boolean);
+          if (owner && parts.length > 0) {
+            return owner + "/" + parts[0];
+          }
+        }
+        return DEFAULT_REPO_SLUG;
+      }
+
+      const repoSlug = detectRepoSlug();
+      const baseRepoUrl = "https://github.com/" + repoSlug;
+      const releasesUrl = baseRepoUrl + "/releases/latest";
+
+      document.querySelectorAll("[data-apk]").forEach(function (el) {
+        const abi = el.getAttribute("data-apk");
+        el.href = releasesUrl + "/download/SubFrame-" + abi + ".apk";
+      });
+
+      const allReleases = document.getElementById("allReleasesLink");
+      if (allReleases) allReleases.href = releasesUrl;
+
+      const footerRepo = document.getElementById("footerRepoLink");
+      if (footerRepo) footerRepo.href = baseRepoUrl;
+
+      // Hide owner placeholder hint automatically when hosted on real GitHub Pages
+      const repoNote = document.getElementById("repoNote");
+      if (repoNote && repoSlug !== "OWNER/REPO") {
+        repoNote.style.display = "none";
+      }
+
+      const copy = {
+        ar: {
+          docTitle: "SubFrame — مشغّل فيديو بدون إنترنت مع ترجمة تلقائية",
+          navDownload: "التحميل",
+          navFeatures: "المميزات",
+          navInstall: "طريقة التثبيت",
+          navFaq: "الأسئلة الشائعة",
+          navCta: "تحميل APK",
+          heroBadge: "100% بدون إنترنت · خصوصية كاملة",
+          heroTitle: "مشغّل فيديو سريع لأندرويد مع ترجمة تلقائية بدون إنترنت",
+          heroLead: "واجهة OLED سوداء فائقة السرعة تحوّل صوت أي فيديو إلى ترجمة نصية وتترجمها مباشرة على هاتفك بخصوصية تامة — فيديوهاتك لا تغادر جهازك أبداً.",
+          heroPrimaryCta: "تحميل arm64-v8a (الموصى به)",
+          heroSecondaryCta: "استكشف المميزات",
+          metaPrivacy: "بدون سحابة أو تتبع",
+          metaAndroid: "أندرويد 7.0+ · الإصدار 1.0",
+          metaDecoder: "فك تشفير HW / SW / Auto",
+          chipBoost: "رفع الصوت حتى 500%",
+          chipDual: "ترجمة مزدوجة (ثنائية اللغة)",
+          mockTitle: "ليالي السينما · 4K HDR",
+          statStt: "لغة لتحويل الكلام لنص",
+          statTranslate: "لغة للترجمة بدون إنترنت",
+          statBoost: "رفع مستوى الصوت",
+          statOffline: "معالجة محلية على الجهاز",
+          dlEyebrow: "التحميل المباشر",
+          dlTitle: "اختر نسخة APK المناسبة لهاتفك",
+          dlSubtitle: "إذا اشتريت هاتفك خلال آخر 7–8 سنوات، فنسخة arm64-v8a هي الخيار الأسرع والأصغر حجماً.",
+          pickerTitle: "غير متأكد أي ملف تختار؟ حدّد نوع جهازك:",
+          pickModern: "هاتف حديث (2018+)",
+          pickUnsure: "لست متأكداً",
+          pickOld: "هاتف قديم جداً",
+          pickEmulator: "محاكي / Chromebook",
+          tagBest: "⭐ موصى به",
+          tagSafe: "خيار شامل",
+          tagOld: "أجهزة قديمة",
+          tagEmu: "محاكيات",
+          apkArm64Desc: "مناسب لأغلب هواتف وأجهزة أندرويد الحديثة (سامسونج، شاومي، بيكسل، ون بلس، أوبو، ريلمي...).",
+          apkArm64Size: "الأصغر حجماً والأسرع",
+          apkUniversalDesc: "يعمل على كل هواتف وأجهزة أندرويد والمحاكيات — مثالي إذا كنت لا تعرف نوع معالج جهازك.",
+          apkUniversalSize: "الحجم الأكبر",
+          apkV7aDesc: "مخصص للهواتف القديمة أو الاقتصادية بنظام 32-بت (غالباً قبل عام 2018) إذا لم تعمل نسخة arm64.",
+          apkV7aSize: "حجم صغير",
+          apkX86Desc: "مخصص لمحاكيات أندرويد على الكمبيوتر، وأجهزة كروم بوك (Chromebook)، والتابلت بمعالج Intel.",
+          apkX86Size: "حجم متوسط",
+          btnDownload: "تحميل مباشر",
+          btnAllReleases: "عرض جميع الإصدارات على GitHub",
+          repoNote: 'ملاحظة لصاحب المشروع: عند تفعيل GitHub Pages تُضبط روابط التحميل تلقائياً، أو يمكنك تعديل <code>OWNER/REPO</code> في ملف <code>index.html</code>.',
+          featEyebrow: "المميزات",
+          featTitle: "كل ما تحتاجه في مشغّل فيديو واحد",
+          featSubtitle: "صُمم SubFrame ليكون خفيفاً وسريعاً وبخصوصية كاملة على شاشات OLED.",
+          f1Title: "مشغّل OLED فائق السرعة",
+          f1Desc: "خلفية سوداء بالكامل، تبديل سلس بين فك التشفير HW و SW و Auto، قفل الشاشة، تدوير العرض، وأوضاع الأبعاد المتعددة.",
+          f2Title: "توليد ترجمة تلقائي (17 لغة)",
+          f2Desc: "الإنجليزية مدمجة وتعمل فوراً، مع تحميل يدوي للعربية (الفصحى والتونسية) و15 لغة أخرى وحفظها في Download/SubFrame.",
+          f3Title: "ترجمة مزدوجة و24 لغة",
+          f3Desc: "ترجمة محلية بالكامل عبر ML Kit مع دعم مثالي لليمين إلى اليسار (RTL)، وإمكانية عرض لغتين معاً في وقت واحد.",
+          f4Title: "رفع الصوت 500% وتشغيل في الخلفية",
+          f4Desc: "مضخّم صوت حقيقي حتى 500% للفيديوهات الهادئة، ووضع تشغيل كصوت في الخلفية مع أزرار تحكم في الإشعارات.",
+          f5Title: "تكبير، إيماءات، تكرار A–B وسرعة 2x",
+          f5Desc: "قرص للتكبير والتحريك، سحب للسطوع والصوت والتقديم، ضغط مطوّل للتشغيل بسرعة 2x، وتكرار أي مقطع A–B بسهولة.",
+          f6Title: "قفل المجلدات الخاصة بالبصمة وPIN",
+          f6Desc: "احمِ مجلداتك الخاصة برمز PIN من 4 أرقام مشفّر أو بالبصمة، مع إخفاء صور المعاينة للمجلدات المقفلة.",
+          f7Title: "استوديو ترجمة وملفات SRT",
+          f7Desc: "تحميل تلقائي لملفات SRT بجانب الفيديو، اختيار مسارات الصوت والترجمة المدمجة، ضبط التزامن، والتصدير والمشاركة.",
+          f8Title: "مكتبة ذكية وذاكرة مؤقتة سريعة",
+          f8Desc: "عرض فوري للفيديوهات مع ذاكرة تخزين مؤقتة سريعة للصور المصغّرة، ونظرة كاملة لمساحة التخزين في الإعدادات.",
+          f9Title: "واجهة عربية/إنجليزية وفحص تحديثات",
+          f9Desc: "بدّل لغة التطبيق مباشرة بين العربية (RTL) والإنجليزية، وتحقّق من وجود إصدارات APK جديدة من داخل الإعدادات.",
+          insEyebrow: "سهل وبسيط",
+          insTitle: "طريقة التثبيت في 3 خطوات",
+          insSubtitle: "لا يحتاج أي إعدادات معقدة — فقط حمّل وثبّت وشاهد فوراً.",
+          s1Title: "حمّل ملف APK",
+          s1Desc: "اضغط على زر التحميل بالأعلى لحفظ نسخة arm64-v8a أو universal على هاتفك.",
+          s2Title: "افتح الملف المحمّل",
+          s2Desc: "بعد انتهاء التحميل، افتحه من شريط الإشعارات أو تطبيق الملفات / التنزيلات.",
+          s3Title: "اسمح بالتثبيت وابدأ المشاهدة",
+          s3Desc: "إذا طلب النظام الإذن، فعّل «السماح من هذا المصدر / تثبيت التطبيقات غير المعروفة» ثم اضغط تثبيت.",
+          faqEyebrow: "مساعدة سريعة",
+          faqTitle: "الأسئلة الشائعة",
+          q1: "ماذا أفعل إذا ظهرت رسالة «التطبيق غير مثبت»؟",
+          a1: "غالباً اخترت نسخة غير متوافقة مع معالج هاتفك — جرّب تحميل SubFrame-universal.apk. تأكد أيضاً من وجود مساحة تخزين كافية، وإذا كان لديك إصدار قديم موقّع بمفتاح مختلف فاحذفه أولاً ثم ثبّت النسخة الجديدة.",
+          q2: "هل تُرفع فيديوهاتي إلى الإنترنت عند إنشاء الترجمة؟",
+          a2: "لا أبداً. كل من تحويل الكلام إلى نص (Vosk) والترجمة (ML Kit) يعملان بالكامل داخل جهازك بدون إنترنت. الإنترنت يُستخدم فقط عندما تقرر تحميل حزمة لغة جديدة يدوياً أو فحص التحديثات.",
+          q3: "هل سأفقد حزم اللغات المحمّلة إذا حذفت التطبيق؟",
+          a3: "لا — تُحفظ حزم الكلام في المجلد Download/SubFrame حتى تبقى متاحة عند إعادة التثبيت، مع دعم الاستعادة اليدوية من ملف ZIP.",
+          q4: "ما الفرق بين arm64-v8a و universal؟",
+          a4: "نسخة arm64-v8a تحتوي فقط على ملفات الهواتف الحديثة فتكون أصغر وأسرع. أما universal فتجمع جميع المعالجات معاً لتعمل على أي جهاز تقريباً لكنها أكبر حجماً.",
+          ctaTitle: "جاهز لتجربة مشاهدة أذكى وأسرع؟",
+          ctaDesc: "حمّل SubFrame الآن واستمتع بمشغّل فيديو بدون إنترنت مع ترجمة تلقائية وخصوصية كاملة.",
+          ctaBtn: "تحميل SubFrame لأندرويد",
+          footerTech: "مبني باستخدام Kotlin و Jetpack Compose و Media3 (ExoPlayer) و Vosk و ML Kit · خصوصية 100% على جهازك"
+        },
+        en: {
+          docTitle: "SubFrame — Fast Offline Android Video Player & Auto Subtitles",
+          navDownload: "Download",
+          navFeatures: "Features",
+          navInstall: "Install",
+          navFaq: "FAQ",
+          navCta: "Get APK",
+          heroBadge: "100% Offline · Private by Design",
+          heroTitle: "Fast Offline Android Video Player with Automatic Subtitles",
+          heroLead: "A sleek pure-black OLED video player that turns any video's speech into styled subtitles and translates them directly on your phone — your videos never leave your device.",
+          heroPrimaryCta: "Download arm64-v8a (Recommended)",
+          heroSecondaryCta: "Explore Features",
+          metaPrivacy: "No cloud or tracking",
+          metaAndroid: "Android 7.0+ · v1.0",
+          metaDecoder: "HW / SW / Auto decoding",
+          chipBoost: "Up to 500% Volume Boost",
+          chipDual: "Dual Bilingual Subtitles",
+          mockTitle: "Cinema Nights · 4K HDR",
+          statStt: "Speech-to-Text Languages",
+          statTranslate: "Offline Translation Packs",
+          statBoost: "Volume Boost",
+          statOffline: "On-Device Privacy",
+          dlEyebrow: "Direct Download",
+          dlTitle: "Pick the Right APK for Your Device",
+          dlSubtitle: "Bought your phone in the last 7–8 years? Choose arm64-v8a — it is smaller, faster, and fits most modern Android devices.",
+          pickerTitle: "Not sure which file to download? Select your device:",
+          pickModern: "Modern Phone (2018+)",
+          pickUnsure: "Not Sure",
+          pickOld: "Very Old Phone",
+          pickEmulator: "Emulator / Chromebook",
+          tagBest: "⭐ Recommended",
+          tagSafe: "All Devices",
+          tagOld: "Legacy 32-bit",
+          tagEmu: "Emulators",
+          apkArm64Desc: "Best for almost all modern Android phones & tablets (Samsung, Xiaomi, Pixel, OnePlus, Oppo, Realme, etc.).",
+          apkArm64Size: "Smallest & Fastest",
+          apkUniversalDesc: "Safe fallback that runs on every Android phone, tablet, or emulator when you are not sure about your processor.",
+          apkUniversalSize: "Largest file",
+          apkV7aDesc: "For very old or budget 32-bit Android phones (typically made before 2018) if arm64-v8a won't install.",
+          apkV7aSize: "Small file",
+          apkX86Desc: "For PC/Mac Android emulators, Chromebooks, and Intel-based Android tablets.",
+          apkX86Size: "Medium file",
+          btnDownload: "Direct Download",
+          btnAllReleases: "View All Releases on GitHub",
+          repoNote: 'Note for owner: When hosted on GitHub Pages, download links auto-detect your repo. Otherwise update <code>OWNER/REPO</code> inside <code>index.html</code>.',
+          featEyebrow: "Features",
+          featTitle: "Everything You Need in One Player",
+          featSubtitle: "Engineered to feel fast, minimal, and rock-solid on OLED screens.",
+          f1Title: "Ultra-fast OLED Player",
+          f1Desc: "Pure #000000 black UI with seamless HW / SW / Auto decoder switching, screen lock, rotation toggle, and aspect-ratio modes.",
+          f2Title: "Offline Auto-Subtitles (17 Languages)",
+          f2Desc: "English is built in and ready immediately. Manually download Arabic (MSA & Tunisian) and 15 more languages backed up to Download/SubFrame.",
+          f3Title: "Dual Subtitles & 24 Languages",
+          f3Desc: "On-device ML Kit translation with full RTL support, plus bilingual mode to display two subtitle tracks stacked together.",
+          f4Title: "500% Volume Boost & Background Audio",
+          f4Desc: "Boost quiet videos up to 500% with real LoudnessEnhancer gain, and keep playing as audio with lock-screen notification controls.",
+          f5Title: "Zoom, Gestures, A–B Loop & 2× Hold",
+          f5Desc: "Pinch-to-zoom & pan, swipe for brightness/volume/seek, hold anywhere for 2× speed, and loop any A–B segment with timeline markers.",
+          f6Title: "Private Folder Lock (PIN & Biometric)",
+          f6Desc: "Protect private folders with a salted 4-digit PIN or biometric unlock, hiding folder thumbnails while locked.",
+          f7Title: "Subtitle Studio & Auto-Load SRT",
+          f7Desc: "Automatically loads matching .srt files beside videos, picks embedded audio/subtitle tracks, adjusts sync offset, and exports/shares SRT.",
+          f8Title: "Smart Cached Library",
+          f8Desc: "Instant startup from cache, fast disk-backed thumbnail cache, quick filters, sorting, and a full storage overview inside Settings.",
+          f9Title: "Arabic / English UI & Update Check",
+          f9Desc: "Switch the entire app between Arabic (RTL) and English anytime, and check GitHub Releases for new APK versions inside Settings.",
+          insEyebrow: "Quick Setup",
+          insTitle: "Install in 3 Simple Steps",
+          insSubtitle: "No accounts, no setup wizards — download, install, and press play.",
+          s1Title: "Download the APK",
+          s1Desc: "Tap Direct Download above to save arm64-v8a or universal to your phone.",
+          s2Title: "Open the file",
+          s2Desc: "When finished, open the .apk from your notification shade or Files / Downloads app.",
+          s3Title: "Allow install & enjoy",
+          s3Desc: "If prompted, turn on 'Allow from this source / Install unknown apps' and tap Install.",
+          faqEyebrow: "Quick Help",
+          faqTitle: "Frequently Asked Questions",
+          q1: "What if Android says 'App not installed'?",
+          a1: "Most likely you downloaded a variant that does not match your phone's CPU — try SubFrame-universal.apk. Also check free storage and uninstall any older build signed with a different key.",
+          q2: "Are my videos ever uploaded to the internet?",
+          a2: "Never. Both Vosk speech-to-text and ML Kit translation run 100% locally on your device. Internet is only used if you manually download a language pack or check for app updates.",
+          q3: "Will I lose downloaded speech models if I uninstall?",
+          a3: "No — speech models are saved in Download/SubFrame so they stay safe across reinstalls, with manual ZIP restore support too.",
+          q4: "What is the difference between arm64-v8a and universal?",
+          a4: "arm64-v8a only bundles libraries for modern 64-bit phones, making it smaller and faster. universal includes every CPU type so it works everywhere at a larger file size.",
+          ctaTitle: "Ready for a Smarter Offline Player?",
+          ctaDesc: "Download SubFrame today and get fast OLED playback with private, on-device subtitles.",
+          ctaBtn: "Download SubFrame for Android",
+          footerTech: "Built with Kotlin, Jetpack Compose, Media3 (ExoPlayer), Vosk & ML Kit · 100% On-Device Privacy"
+        }
+      };
+
+      function applyLang(lang) {
+        const dict = copy[lang] || copy.ar;
+        const isAr = lang === "ar";
+        document.documentElement.lang = isAr ? "ar" : "en";
+        document.documentElement.dir = isAr ? "rtl" : "ltr";
+        document.title = dict.docTitle;
+
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key] !== undefined) {
+            if (key === "repoNote") {
+              el.innerHTML = dict[key];
+            } else {
+              el.textContent = dict[key];
+            }
+          }
+        });
+
+        document.querySelectorAll(".lang-btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
+        });
+
+        try {
+          localStorage.setItem("subframe_site_lang", lang);
+        } catch (_) {}
+      }
+
+      document.querySelectorAll(".lang-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyLang(btn.getAttribute("data-lang"));
+        });
+      });
+
+      // Device picker highlighter
+      document.querySelectorAll(".picker-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const target = btn.getAttribute("data-pick");
+          document.querySelectorAll(".picker-btn").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          document.querySelectorAll(".apk-card").forEach(function (card) {
+            card.classList.toggle("highlighted", card.getAttribute("data-card") === target);
+          });
+          const activeCard = document.querySelector('.apk-card[data-card="' + target + '"]');
+          if (activeCard) {
+            activeCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      });
+
+      // Default to Arabic unless user previously toggled English
+      let initialLang = "ar";
+      try {
+        const saved = localStorage.getItem("subframe_site_lang");
+        if (saved === "en" || saved === "ar") initialLang = saved;
+      } catch (_) {}
+      applyLang(initialLang);
+    })();
+  </script>
+</body>
+</html>

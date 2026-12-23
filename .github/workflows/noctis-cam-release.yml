@@ -1,0 +1,193 @@
+name: Build Noctis Cam APK & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (e.g. v1.0.0). Leave empty for auto tag."
+        required: false
+        default: ""
+        type: string
+      target_abi:
+        description: "APK architecture to build"
+        required: false
+        default: "armeabi-v7a"
+        type: choice
+        options:
+          - armeabi-v7a
+          - split-all
+          - universal
+          - arm64-v8a
+      release_notes:
+        description: "Optional custom notes for this release"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Using sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          else
+            echo "sdkmanager not found; continuing with pre-installed SDK at $SDK_ROOT"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Resolve Gradle executable
+        id: gradle_cmd
+        run: |
+          if [ -f "./gradlew" ] && [ -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x ./gradlew
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+            echo "Using Gradle wrapper: ./gradlew"
+          else
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+            echo "gradlew jar not present; using system Gradle from setup-gradle"
+            gradle --version
+          fi
+
+      - name: Prepare signing keystore
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/my-upload-key.jks"
+            echo "KEYSTORE_PATH=${{ github.workspace }}/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "build_mode=release" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=:app:assembleRelease" >> "$GITHUB_OUTPUT"
+            echo "apk_dir=app/build/outputs/apk/release" >> "$GITHUB_OUTPUT"
+          else
+            if [ -f "debug.keystore.base64" ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            echo "build_mode=debug" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=:app:assembleDebug" >> "$GITHUB_OUTPUT"
+            echo "apk_dir=app/build/outputs/apk/debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Noctis Cam APK
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          TARGET_ABI: ${{ inputs.target_abi || 'armeabi-v7a' }}
+          GRADLE_CMD: ${{ steps.gradle_cmd.outputs.cmd }}
+          GRADLE_TASK: ${{ steps.signing.outputs.gradle_task }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_ABI" in
+            split-all)
+              "$GRADLE_CMD" "$GRADLE_TASK" -PsplitApks=true --no-daemon --stacktrace
+              ;;
+            universal)
+              "$GRADLE_CMD" "$GRADLE_TASK" --no-daemon --stacktrace
+              ;;
+            *)
+              "$GRADLE_CMD" "$GRADLE_TASK" -PtargetAbi="$TARGET_ABI" --no-daemon --stacktrace
+              ;;
+          esac
+
+      - name: Resolve release tag and stage APKs
+        id: release_meta
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          TARGET_ABI: ${{ inputs.target_abi || 'armeabi-v7a' }}
+          MODE: ${{ steps.signing.outputs.build_mode }}
+          APK_DIR: ${{ steps.signing.outputs.apk_dir }}
+        run: |
+          set -euo pipefail
+          rm -rf dist && mkdir -p dist
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v1.0.0-build.${{ github.run_number }}"
+          fi
+
+          if [ "$TARGET_ABI" = "split-all" ]; then
+            for ABI in armeabi-v7a arm64-v8a x86_64 universal; do
+              SRC_APK="${APK_DIR}/app-${ABI}-${MODE}.apk"
+              if [ -f "$SRC_APK" ]; then
+                cp "$SRC_APK" "dist/NoctisCam-${ABI}-${TAG}.apk"
+              else
+                echo "Warning: expected $SRC_APK not found"
+              fi
+            done
+          else
+            SRC_APK="${APK_DIR}/app-${MODE}.apk"
+            if [ -f "$SRC_APK" ]; then
+              cp "$SRC_APK" "dist/NoctisCam-${TARGET_ABI}-${TAG}.apk"
+            else
+              echo "Error: expected $SRC_APK not found"
+              ls -la "$APK_DIR" || true
+              exit 1
+            fi
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "abi=$TARGET_ABI" >> "$GITHUB_OUTPUT"
+          ls -lh dist/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoctisCam-${{ steps.release_meta.outputs.tag }}-${{ steps.release_meta.outputs.abi }}
+          path: dist/*.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: "Noctis Cam ${{ steps.release_meta.outputs.tag }}"
+          make_latest: "true"
+          files: dist/*.apk
+          body: |
+            ## Noctis Cam — Manual Night Camera (ARMv7)
+
+            - **Release tag**: `${{ steps.release_meta.outputs.tag }}`
+            - **Architecture**: `${{ steps.release_meta.outputs.abi }}`
+            - **Build mode**: `${{ steps.signing.outputs.build_mode }}`
+            - **Min Android**: Android 7.0 (API 24)
+
+            Download the attached `.apk` file below to install Noctis Cam on your device.
+
+            ${{ inputs.release_notes }}
