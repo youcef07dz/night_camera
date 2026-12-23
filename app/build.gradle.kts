@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-  namespace = "com.aistudio.nightcam"
+  namespace = "com.f2w.nightcam2027"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.nightcam.nxrtka"
+    applicationId = "com.f2w.nightcam2027"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
